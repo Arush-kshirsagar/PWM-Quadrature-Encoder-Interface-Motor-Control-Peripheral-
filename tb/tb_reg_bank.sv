@@ -1,0 +1,136 @@
+`timescale 1ns/1ps
+module tb_reg_bank;
+    logic clk = 0, rst_n = 0;
+    logic psel = 0, penable = 0, pwrite = 0;
+    logic [5:0]  paddr = 0;
+    logic [15:0] pwdata = 0, prdata;
+    logic pready;
+    logic signed [15:0] qei_position = 0;
+    logic qei_direction = 0, qei_error = 0;
+    logic pwm_en, qei_en, pos_clear;
+    logic [15:0] period, deadtime, debounce;
+    logic [15:0] duty [2:0];
+    int errors = 0, checks = 0, clr_cycles = 0;
+
+    reg_bank dut (
+        .clk, .rst_n, .psel, .penable, .pwrite, .paddr, .pwdata, .prdata, .pready,
+        .QEI_POSITION(qei_position), .qei_direction, .qei_error,
+        .pwm_en, .qei_en, .pos_clear,
+        .PWM_PERIOD(period), .PWM_DEADTIME(deadtime),
+        .QEI_DEBOUNCE(debounce), .PWM_DUTY(duty));
+
+    always #5 clk = ~clk;
+    always @(posedge clk) if (pos_clear) clr_cycles++;
+
+    task automatic check(input string name, input logic [15:0] got, exp);
+        checks++;
+        if (got !== exp) begin
+            errors++;
+            $display("FAIL %s: got %h, expected %h (t=%0t)", name, got, exp, $time);
+        end
+    endtask
+
+    // Signals change on negedge, so the DUT samples stable values on posedge.
+    // hw_err raises qei_error during the access phase (collision test).
+    task automatic apb_write(input logic [5:0] a, input logic [15:0] d, input bit hw_err = 0);
+        @(negedge clk); psel = 1; penable = 0; pwrite = 1; paddr = a; pwdata = d;
+        @(negedge clk); penable = 1; qei_error = hw_err;
+        @(negedge clk); psel = 0; penable = 0; qei_error = 0;
+    endtask
+
+    task automatic apb_read_check(input string name, input logic [5:0] a, input logic [15:0] exp);
+        @(negedge clk); psel = 1; penable = 0; pwrite = 0; paddr = a;
+        @(negedge clk); penable = 1;
+        @(posedge clk); check(name, prdata, exp);   // value seen by the master
+        @(negedge clk); psel = 0; penable = 0;
+    endtask
+
+    initial begin
+        $dumpfile("reg_bank.vcd");
+        $dumpvars(0, tb_reg_bank);
+    end
+
+    initial begin
+        logic [15:0] model [1:6];
+        logic [15:0] d;
+        int a;
+
+        repeat (3) @(negedge clk);
+        rst_n = 1;
+
+        // 1. Reset values (every offset reads 0)
+        for (int i = 0; i <= 8; i++) apb_read_check("reset", 6'(i*4), 16'h0);
+        check("pready", 16'(pready), 16'h1);
+
+        // 2. Random write/read of the 16-bit R/W registers (0x04..0x18)
+        foreach (model[i]) model[i] = 0;
+        repeat (200) begin
+            a = $urandom_range(6, 1);
+            d = 16'($urandom);
+            apb_write(6'(a*4), d);
+            model[a] = d;
+            a = $urandom_range(6, 1);
+            apb_read_check("rw", 6'(a*4), model[a]);
+        end
+        check("out period",   period,   model[1]);
+        check("out deadtime", deadtime, model[2]);
+        check("out duty0",    duty[0],  model[3]);
+        check("out duty1",    duty[1],  model[4]);
+        check("out duty2",    duty[2],  model[5]);
+        check("out debounce", debounce, model[6]);
+
+        // 3. CTRL bits and pos_clear pulse
+        apb_write(6'h00, 16'h0001);
+        check("pwm_en", 16'({qei_en, pwm_en}), 16'h1);
+        apb_write(6'h00, 16'h0002);
+        check("qei_en", 16'({qei_en, pwm_en}), 16'h2);
+        clr_cycles = 0;
+        apb_write(6'h00, 16'hFFFF);
+        repeat (2) @(negedge clk);
+        check("pos_clear width", 16'(clr_cycles), 16'h1);
+        apb_read_check("ctrl readback", 6'h00, 16'h0003);
+
+        // 4. Position is signed, read-only
+        qei_position = -16'sd5;
+        apb_read_check("pos -5", 6'h1C, 16'hFFFB);
+        apb_write(6'h1C, 16'h1234);
+        apb_read_check("pos RO", 6'h1C, 16'hFFFB);
+
+        // 5. Status: direction and sticky error
+        qei_direction = 1;
+        apb_read_check("direction", 6'h20, 16'h0001);
+        @(negedge clk) qei_error = 1;
+        @(negedge clk) qei_error = 0;
+        repeat (3) @(negedge clk);
+        apb_read_check("error sticky", 6'h20, 16'h0003);
+        apb_write(6'h20, 16'h0001);                  // bit1 = 0: no clear
+        apb_read_check("write 0 keeps", 6'h20, 16'h0003);
+        apb_write(6'h20, 16'h0002);
+        apb_read_check("W1C", 6'h20, 16'h0001);
+        apb_write(6'h20, 16'h0002, 1);               // set and clear together
+        apb_read_check("set wins", 6'h20, 16'h0003);
+
+        // 6. Unmapped address
+        apb_write(6'h24, 16'hDEAD);
+        apb_read_check("unmapped", 6'h24, 16'h0);
+        apb_read_check("period intact", 6'h04, model[1]);
+
+        // 7. Setup phase alone must not write
+        @(negedge clk); psel = 1; penable = 0; pwrite = 1; paddr = 6'h04; pwdata = ~model[1];
+        @(negedge clk); psel = 0;
+        check("setup no write", period, model[1]);
+
+        // 8. Reset after use
+        rst_n = 0;
+        repeat (2) @(negedge clk);
+        rst_n = 1;
+        apb_read_check("re-reset period", 6'h04, 16'h0);
+        apb_read_check("re-reset status", 6'h20, 16'h0001); // direction is an input
+
+        $display("%0d checks, %0d failures", checks, errors);
+        if (errors == 0) $display("TEST PASSED"); else $display("TEST FAILED");
+        $finish;
+    end
+
+    initial begin #100000; $display("TIMEOUT"); $finish; end
+endmodule
