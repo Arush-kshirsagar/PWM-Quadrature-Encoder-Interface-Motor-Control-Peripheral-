@@ -298,8 +298,11 @@ module tb_debouncer;
 
             repeat (3000) begin
                 @(negedge clk);
-                if ($urandom_range(79, 0) == 0)
-                    debounce_width = 16'(widths[$urandom_range(6, 0)]);
+                if ($urandom_range(79, 0) == 0) begin
+                    int w_idx;
+                    w_idx = $urandom_range(6, 0);
+                    debounce_width = 16'(widths[w_idx]);
+                end
 
                 if (hold_a == 0) begin
                     tgt_a  = ~tgt_a;
