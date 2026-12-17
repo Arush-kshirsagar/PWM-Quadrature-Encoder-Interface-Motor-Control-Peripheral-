@@ -66,3 +66,9 @@ cov:
 
 clean:
 	rm -rf $(BUILD_DIR) *.vcd coverage.dat
+
+top_full:
+	@mkdir -p $(BUILD_DIR)
+	$(VERILATOR) $(VFLAGS) $(VWARN) $(TOP_RTL) tb/tb_motor_ctrl_top.sv \
+		--top tb_motor_ctrl_top -Mdir $(BUILD_DIR)/obj_top_full
+	./$(BUILD_DIR)/obj_top_full/Vtb_motor_ctrl_top

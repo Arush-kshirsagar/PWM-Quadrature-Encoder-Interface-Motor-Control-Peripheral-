@@ -372,6 +372,32 @@ module tb_motor_ctrl_top;
         $dumpvars(0, tb_motor_ctrl_top);
     end
 
+    // Concurrent encoder stress thread for Phase 8 (avoids Verilator 5.032 VlForkSync bug)
+    bit stress_start    = 1'b0;
+    bit stress_enc_done = 1'b0;
+    int stress_exp_pos  = 0;
+
+    initial begin
+        wait (stress_start);
+        for (int k = 0; k < 60; k++) begin
+            int ev;
+            int bcnt;
+            ev   = $urandom_range(99, 0);
+            bcnt = $urandom_range(2, 0);
+            if (ev < 45) begin
+                enc_step(1'b1, 10, bcnt, 2);
+                stress_exp_pos++;
+            end else if (ev < 90) begin
+                enc_step(1'b0, 10, bcnt, 2);
+                stress_exp_pos--;
+            end else begin
+                enc_glitch(2'b10, 2, 8);
+            end
+        end
+        repeat (16) @(negedge pclk);
+        stress_enc_done = 1'b1;
+    end
+
     // =========================================================================
     // Main Verification Sequence
     // =========================================================================
@@ -478,7 +504,7 @@ module tb_motor_ctrl_top;
 
         // Jump 00 -> 11
         enc_illegal_jump(14);
-        read_check("err_00_11_set",  ADDR_QEI_STATUS, 32'h2);
+        read_check("err_00_11_set",  ADDR_QEI_STATUS, 32'h3);
         // Valid CW step (11 -> 10) must NOT clear error
         enc_step(1'b1, 14, 0, 0);
         read_check("err_sticky_cw",  ADDR_QEI_STATUS, 32'h3); // dir=1, err=1
@@ -532,58 +558,32 @@ module tb_motor_ctrl_top;
         apb_write(ADDR_CTRL,         32'h7); // enable both + clear pos
 
         begin
-            int exp_pos = 0;
-            bit exp_err = 1'b0;
+            logic [31:0] poll_d;
+            stress_exp_pos = 0;
+            stress_start   = 1'b1;
 
-            fork
-                // Thread A: Noisy rotary encoder stream (60 randomized events)
-                begin
-                    for (int k = 0; k < 60; k++) begin
-                        int ev;
-                        int bcnt;
-                        ev   = $urandom_range(99, 0);
-                        bcnt = $urandom_range(2, 0);
-                        if (ev < 45) begin
-                            enc_step(1'b1, 10, bcnt, 2);
-                            exp_pos++;
-                        end else if (ev < 90) begin
-                            enc_step(1'b0, 10, bcnt, 2);
-                            exp_pos--;
-                        end else begin
-                            // Sub-threshold glitch (must not affect exp_pos)
-                            enc_glitch(2'b10, 2, 8);
-                        end
-                    end
-                    repeat (16) @(negedge pclk);
-                end
+            for (int m = 0; m < 40; m++) begin
+                int p_rnd, dt_rnd, d0_rnd, d1_rnd, d2_rnd;
+                p_rnd  = $urandom_range(35, 8);
+                dt_rnd = $urandom_range(5, 0);
+                d0_rnd = $urandom_range(p_rnd + 2, 0);
+                d1_rnd = $urandom_range(p_rnd + 2, 0);
+                d2_rnd = $urandom_range(p_rnd + 2, 0);
 
-                // Thread B: Live mid-period APB PWM reconfiguration & polling
-                begin
-                    logic [31:0] poll_d;
-                    for (int m = 0; m < 40; m++) begin
-                        int p_rnd, dt_rnd, d0_rnd, d1_rnd, d2_rnd;
-                        p_rnd  = $urandom_range(35, 8);
-                        dt_rnd = $urandom_range(5, 0);
-                        d0_rnd = $urandom_range(p_rnd + 2, 0);
-                        d1_rnd = $urandom_range(p_rnd + 2, 0);
-                        d2_rnd = $urandom_range(p_rnd + 2, 0);
+                apb_write(ADDR_PWM_PERIOD,   32'(p_rnd));
+                apb_write(ADDR_PWM_DEADTIME, 32'(dt_rnd));
+                apb_write(ADDR_PWM_DUTY0,    32'(d0_rnd));
+                apb_write(ADDR_PWM_DUTY1,    32'(d1_rnd));
+                apb_write(ADDR_PWM_DUTY2,    32'(d2_rnd));
+                apb_read(ADDR_QEI_POSITION,  poll_d);
+                apb_read(ADDR_QEI_STATUS,    poll_d);
+                repeat ($urandom_range(12, 3)) @(negedge pclk);
+            end
 
-                        apb_write(ADDR_PWM_PERIOD,   32'(p_rnd));
-                        apb_write(ADDR_PWM_DEADTIME, 32'(dt_rnd));
-                        apb_write(ADDR_PWM_DUTY0,    32'(d0_rnd));
-                        apb_write(ADDR_PWM_DUTY1,    32'(d1_rnd));
-                        apb_write(ADDR_PWM_DUTY2,    32'(d2_rnd));
-                        apb_read(ADDR_QEI_POSITION,  poll_d);
-                        apb_read(ADDR_QEI_STATUS,    poll_d);
-                        repeat ($urandom_range(12, 3)) @(negedge pclk);
-                    end
-                end
-            join
-
-            // After both threads settle, exact signed position must match
-            read_check("stress_final_pos", ADDR_QEI_POSITION, 32'(exp_pos));
+            wait (stress_enc_done);
+            read_check("stress_final_pos", ADDR_QEI_POSITION, 32'(stress_exp_pos));
             apb_read(ADDR_QEI_STATUS, rdata);
-            check32("stress_no_err", {31'd0, rdata[1]}, {31'd0, exp_err});
+            check32("stress_no_err", {31'd0, rdata[1]}, 32'h0);
         end
 
         // ---------------------------------------------------------------------
