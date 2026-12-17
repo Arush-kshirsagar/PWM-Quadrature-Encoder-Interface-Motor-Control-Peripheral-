@@ -8,7 +8,6 @@ module tb_pos_dir_decoder;
     logic                       rst_n;
     logic                       enable;
     logic                       reset_pos;
-    logic                       reset_err;
     logic                       chan_a;
     logic                       chan_b;
 
@@ -33,7 +32,6 @@ module tb_pos_dir_decoder;
         .rst_n     (rst_n),
         .enable    (enable),
         .reset_pos (reset_pos),
-        .reset_err (reset_err),
         .chan_a    (chan_a),
         .chan_b    (chan_b),
         .count     (count),
@@ -47,7 +45,6 @@ module tb_pos_dir_decoder;
         .rst_n     (rst_n),
         .enable    (enable),
         .reset_pos (reset_pos),
-        .reset_err (reset_err),
         .chan_a    (chan_a),
         .chan_b    (chan_b),
         .count     (w_count),
@@ -74,8 +71,7 @@ module tb_pos_dir_decoder;
             m_pins      <= {chan_a, chan_b};
             m_prev_pins <= m_pins;
 
-            if (reset_err)
-                m_step_err <= 1'b0;
+            m_step_err  <= 1'b0;   // step_err is a 1-cycle pulse
 
             if (reset_pos) begin
                 m_count   <= '0;
@@ -117,7 +113,7 @@ module tb_pos_dir_decoder;
     end
 
     // ---------------- Concurrent SVA & Functional Coverage ----------------
-    logic                     rst_n_q, reset_pos_q, reset_err_q;
+    logic                     rst_n_q, reset_pos_q;
     logic signed [W-1:0]      count_q;
     logic signed [W_WRAP-1:0] w_count_q;
     logic                     step_err_q;
@@ -125,7 +121,6 @@ module tb_pos_dir_decoder;
     always_ff @(posedge clk) begin
         rst_n_q     <= rst_n;
         reset_pos_q <= reset_pos;
-        reset_err_q <= reset_err;
         count_q     <= count;
         w_count_q   <= w_count;
         step_err_q  <= step_err;
@@ -156,15 +151,18 @@ module tb_pos_dir_decoder;
         (!reset_pos_q && (count == (count_q - 16'sd1))) |-> (cw_dir == 1'b0))
         else sva_fail("cw_dir high on decrement");
 
-    a_err_sticky: assert property (@(posedge clk) disable iff (!rst_n || !rst_n_q)
-        (step_err_q && !reset_err_q) |-> (step_err == 1'b1))
-        else sva_fail("step_err dropped without reset_err");
+    // An error pulse can only follow an illegal (double-bit) pin change while enabled
+    logic enable_q;
+    always_ff @(posedge clk) enable_q <= enable;
+    a_err_only_when_enabled: assert property (@(posedge clk) disable iff (!rst_n || !rst_n_q)
+        step_err |-> (enable_q && !reset_pos_q))
+        else sva_fail("step_err raised while disabled or during reset_pos");
 
     // Functional cover points (collected with verilator --coverage)
     c_cw_step:   cover property (@(posedge clk) disable iff (!rst_n || !rst_n_q) !reset_pos_q && (count == count_q + 16'sd1));
     c_ccw_step:  cover property (@(posedge clk) disable iff (!rst_n || !rst_n_q) !reset_pos_q && (count == count_q - 16'sd1));
     c_err_rise:  cover property (@(posedge clk) disable iff (!rst_n || !rst_n_q) !step_err_q && step_err);
-    c_err_clear: cover property (@(posedge clk) disable iff (!rst_n || !rst_n_q) step_err_q && !step_err);
+    c_err_fall:  cover property (@(posedge clk) disable iff (!rst_n || !rst_n_q) step_err_q && !step_err);
     c_pos_clear: cover property (@(posedge clk) disable iff (!rst_n || !rst_n_q) reset_pos_q && (count_q != '0) && (count == '0));
     c_wrap_pos:  cover property (@(posedge clk) disable iff (!rst_n || !rst_n_q) !reset_pos_q && (w_count_q == 4'sd7)  && (w_count == -4'sd8));
     c_wrap_neg:  cover property (@(posedge clk) disable iff (!rst_n || !rst_n_q) !reset_pos_q && (w_count_q == -4'sd8) && (w_count == 4'sd7));
@@ -176,13 +174,11 @@ module tb_pos_dir_decoder;
     task automatic drive_cycle(
         input logic       en_i,
         input logic       rpos_i,
-        input logic       rerr_i,
         input logic [1:0] ab_i
     );
         @(negedge clk);
         enable    = en_i;
         reset_pos = rpos_i;
-        reset_err = rerr_i;
         chan_a    = ab_i[1];
         chan_b    = ab_i[0];
         @(posedge clk);
@@ -191,20 +187,20 @@ module tb_pos_dir_decoder;
     task automatic step_cw(input int n);
         repeat (n) begin
             q_idx = (q_idx + 1) & 3;
-            drive_cycle(1'b1, 1'b0, 1'b0, QUAD_SEQ[q_idx]);
+            drive_cycle(1'b1, 1'b0, QUAD_SEQ[q_idx]);
         end
     endtask
 
     task automatic step_ccw(input int n);
         repeat (n) begin
             q_idx = (q_idx + 3) & 3;
-            drive_cycle(1'b1, 1'b0, 1'b0, QUAD_SEQ[q_idx]);
+            drive_cycle(1'b1, 1'b0, QUAD_SEQ[q_idx]);
         end
     endtask
 
     task automatic flush_pipeline();
-        drive_cycle(1'b1, 1'b0, 1'b0, QUAD_SEQ[q_idx]);
-        drive_cycle(1'b1, 1'b0, 1'b0, QUAD_SEQ[q_idx]);
+        drive_cycle(1'b1, 1'b0, QUAD_SEQ[q_idx]);
+        drive_cycle(1'b1, 1'b0, QUAD_SEQ[q_idx]);
     endtask
 
     task automatic expect_state(
@@ -228,7 +224,7 @@ module tb_pos_dir_decoder;
 
     // ---------------- Test Sequence ----------------
     initial begin
-        rst_n = 1'b0; enable = 1'b0; reset_pos = 1'b0; reset_err = 1'b0;
+        rst_n = 1'b0; enable = 1'b0; reset_pos = 1'b0;
         chan_a = 1'b0; chan_b = 1'b0; q_idx = 0;
 
         repeat (3) @(posedge clk);
@@ -261,67 +257,68 @@ module tb_pos_dir_decoder;
         // 5. All 4 illegal double-bit jumps: 00->11, 10->01, 01->10, 11->00
         step_ccw(1);
         flush_pipeline();
-        drive_cycle(1'b1, 1'b1, 1'b0, 2'b00);
+        drive_cycle(1'b1, 1'b1, 2'b00);
         q_idx = 0;
 
         // 00 -> 11
-        drive_cycle(1'b1, 1'b0, 1'b0, 2'b11);
-        drive_cycle(1'b1, 1'b0, 1'b0, 2'b11);
+        drive_cycle(1'b1, 1'b0, 2'b11);
+        drive_cycle(1'b1, 1'b0, 2'b11);
         expect_state("err_00_11", 16'sd0, 1'b0, 1'b1);
-        // Sticky across a valid CW step (11 -> 10)
-        drive_cycle(1'b1, 1'b0, 1'b0, 2'b10);
-        drive_cycle(1'b1, 1'b0, 1'b0, 2'b10);
-        expect_state("err_sticky", 16'sd1, 1'b1, 1'b1);
-        drive_cycle(1'b1, 1'b0, 1'b1, 2'b10);
-        expect_state("err_clear_1", 16'sd1, 1'b1, 1'b0);
+        // Pulse drops on the next clock; a valid CW step (11 -> 10) still counts
+        drive_cycle(1'b1, 1'b0, 2'b10);
+        drive_cycle(1'b1, 1'b0, 2'b10);
+        expect_state("err_pulse_ended", 16'sd1, 1'b1, 1'b0);
+        drive_cycle(1'b1, 1'b0, 2'b10);
+        expect_state("err_stays_low_1", 16'sd1, 1'b1, 1'b0);
 
         // 10 -> 01
-        drive_cycle(1'b1, 1'b0, 1'b0, 2'b01);
-        drive_cycle(1'b1, 1'b0, 1'b0, 2'b01);
+        drive_cycle(1'b1, 1'b0, 2'b01);
+        drive_cycle(1'b1, 1'b0, 2'b01);
         expect_state("err_10_01", 16'sd1, 1'b1, 1'b1);
-        drive_cycle(1'b1, 1'b0, 1'b1, 2'b01);
-        expect_state("err_clear_2", 16'sd1, 1'b1, 1'b0);
+        drive_cycle(1'b1, 1'b0, 2'b01);
+        expect_state("err_stays_low_2", 16'sd1, 1'b1, 1'b0);
 
         // 01 -> 10
-        drive_cycle(1'b1, 1'b0, 1'b0, 2'b10);
-        drive_cycle(1'b1, 1'b0, 1'b0, 2'b10);
+        drive_cycle(1'b1, 1'b0, 2'b10);
+        drive_cycle(1'b1, 1'b0, 2'b10);
         expect_state("err_01_10", 16'sd1, 1'b1, 1'b1);
-        drive_cycle(1'b1, 1'b0, 1'b1, 2'b10);
+        drive_cycle(1'b1, 1'b0, 2'b10);
 
         // 10 -> 11 (valid CCW), then 11 -> 00 (illegal)
-        drive_cycle(1'b1, 1'b0, 1'b0, 2'b11);
-        drive_cycle(1'b1, 1'b0, 1'b0, 2'b11);
-        drive_cycle(1'b1, 1'b0, 1'b0, 2'b00);
-        drive_cycle(1'b1, 1'b0, 1'b0, 2'b00);
+        drive_cycle(1'b1, 1'b0, 2'b11);
+        drive_cycle(1'b1, 1'b0, 2'b11);
+        drive_cycle(1'b1, 1'b0, 2'b00);
+        drive_cycle(1'b1, 1'b0, 2'b00);
         expect_state("err_11_00", 16'sd0, 1'b0, 1'b1);
-        drive_cycle(1'b1, 1'b0, 1'b1, 2'b00);
+        drive_cycle(1'b1, 1'b0, 2'b00);
         q_idx = 0;
 
         // 6. Enable gating: valid & illegal transitions ignored while enable=0
-        drive_cycle(1'b0, 1'b0, 1'b0, 2'b01);
-        drive_cycle(1'b0, 1'b0, 1'b0, 2'b11);
-        drive_cycle(1'b0, 1'b0, 1'b0, 2'b00);
-        drive_cycle(1'b0, 1'b0, 1'b0, 2'b00); // settle pins=prev_pins before re-enable
+        drive_cycle(1'b0, 1'b0, 2'b01);
+        drive_cycle(1'b0, 1'b0, 2'b11);
+        drive_cycle(1'b0, 1'b0, 2'b00);
+        drive_cycle(1'b0, 1'b0, 2'b00); // settle pins=prev_pins before re-enable
         expect_state("disabled_hold", 16'sd0, 1'b0, 1'b0);
 
         // 7. reset_pos priority over simultaneous valid CW transition
         step_cw(3);
         flush_pipeline();
         q_idx = (q_idx + 1) & 3;
-        drive_cycle(1'b1, 1'b0, 1'b0, QUAD_SEQ[q_idx]); // loads pins
-        drive_cycle(1'b1, 1'b1, 1'b0, QUAD_SEQ[q_idx]); // reset_pos on eval cycle
+        drive_cycle(1'b1, 1'b0, QUAD_SEQ[q_idx]); // loads pins
+        drive_cycle(1'b1, 1'b1, QUAD_SEQ[q_idx]); // reset_pos on eval cycle
         expect_state("reset_pos_priority", 16'sd0, 1'b1, 1'b0);
 
-        // 8. reset_err vs. simultaneous illegal transition (error set wins per RTL)
-        drive_cycle(1'b1, 1'b0, 1'b0, ~QUAD_SEQ[q_idx]);
-        drive_cycle(1'b1, 1'b0, 1'b1, ~QUAD_SEQ[q_idx]);
-        expect_state("reset_err_collision", 16'sd0, 1'b1, 1'b1);
-        drive_cycle(1'b1, 1'b0, 1'b1, ~QUAD_SEQ[q_idx]);
+        // 8. Illegal jump gives exactly one error pulse, count/dir unchanged
+        //    (sticky latch + SW clear collision is now checked in reg_bank / top)
+        drive_cycle(1'b1, 1'b0, ~QUAD_SEQ[q_idx]);
+        drive_cycle(1'b1, 1'b0, ~QUAD_SEQ[q_idx]);
+        expect_state("illegal_pulse", 16'sd0, 1'b1, 1'b1);
+        drive_cycle(1'b1, 1'b0, ~QUAD_SEQ[q_idx]);
         q_idx = (q_idx + 2) & 3;
-        expect_state("reset_err_recovered", 16'sd0, 1'b1, 1'b0);
+        expect_state("illegal_pulse_ended", 16'sd0, 1'b1, 1'b0);
 
         // 9. Signed wrap-around on 4-bit DUT (+7 -> -8 -> +7)
-        drive_cycle(1'b1, 1'b1, 1'b0, QUAD_SEQ[q_idx]);
+        drive_cycle(1'b1, 1'b1, QUAD_SEQ[q_idx]);
         step_cw(9);
         flush_pipeline();
         if (w_count !== -4'sd7) begin
@@ -337,10 +334,9 @@ module tb_pos_dir_decoder;
 
         // 10. Constrained-random stress (2,000 cycles)
         repeat (2000) begin
-            int   action    = $urandom_range(99, 0);
-            logic next_en   = ($urandom_range(9, 0) != 0);
-            logic next_rpos = ($urandom_range(39, 0) == 0);
-            logic next_rerr = ($urandom_range(19, 0) == 0);
+            automatic int   action    = $urandom_range(99, 0);
+            automatic logic next_en   = ($urandom_range(9, 0) != 0);
+            automatic logic next_rpos = ($urandom_range(39, 0) == 0);
 
             if (action < 40)      q_idx = (q_idx + 1) & 3;
             else if (action < 80) q_idx = (q_idx + 3) & 3;
@@ -358,7 +354,7 @@ module tb_pos_dir_decoder;
                 chan_b = 1'b0;
                 @(posedge clk);
             end else begin
-                drive_cycle(next_en, next_rpos, next_rerr, QUAD_SEQ[q_idx]);
+                drive_cycle(next_en, next_rpos, QUAD_SEQ[q_idx]);
             end
         end
 

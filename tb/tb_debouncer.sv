@@ -292,9 +292,9 @@ module tb_debouncer;
 
         // 10. Constrained-random stress (3,000 cycles across varied widths & bounce bursts)
         begin
-            int   widths [0:6] = '{0, 1, 2, 3, 5, 8, 12};
-            int   hold_a = 0, hold_b = 0;
-            logic tgt_a  = 1'b0, tgt_b = 1'b0;
+            automatic int   widths [0:6] = '{0, 1, 2, 3, 5, 8, 12};
+            automatic int   hold_a = 0, hold_b = 0;
+            automatic logic tgt_a  = 1'b0, tgt_b = 1'b0;
 
             repeat (3000) begin
                 @(negedge clk);

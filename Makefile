@@ -9,25 +9,29 @@ endif
 
 BUILD_DIR := build
 
-.PHONY: all lint pos_dir debouncer reg_bank pwm_gen cov clean
+TOP_RTL := rtl/reg_bank.sv rtl/pwm_gen.sv rtl/debouncer.sv \
+           rtl/pos_dir_decoder.sv rtl/motor_ctrl_top.sv
 
-all: pos_dir debouncer reg_bank pwm_gen
+.PHONY: all lint pos_dir debouncer reg_bank pwm_gen top cov clean
+
+all: pos_dir debouncer reg_bank pwm_gen top
 
 lint:
-	$(VERILATOR) --lint-only -Wall $(VWARN) rtl/pos_dir_decoder.v
-	$(VERILATOR) --lint-only -Wall $(VWARN) rtl/debouncer.v
+	$(VERILATOR) --lint-only -Wall $(VWARN) rtl/pos_dir_decoder.sv
+	$(VERILATOR) --lint-only -Wall $(VWARN) rtl/debouncer.sv
 	$(VERILATOR) --lint-only -Wall $(VWARN) rtl/reg_bank.sv
 	$(VERILATOR) --lint-only -Wall $(VWARN) rtl/pwm_gen.sv
+	$(VERILATOR) --lint-only -Wall $(VWARN) $(TOP_RTL) --top motor_ctrl_top
 
 pos_dir:
 	@mkdir -p $(BUILD_DIR)
-	$(VERILATOR) $(VFLAGS) $(VWARN) rtl/pos_dir_decoder.v tb/tb_pos_dir_decoder.sv \
+	$(VERILATOR) $(VFLAGS) $(VWARN) rtl/pos_dir_decoder.sv tb/tb_pos_dir_decoder.sv \
 		--top tb_pos_dir_decoder -Mdir $(BUILD_DIR)/obj_pos_dir
 	./$(BUILD_DIR)/obj_pos_dir/Vtb_pos_dir_decoder
 
 debouncer:
 	@mkdir -p $(BUILD_DIR)
-	$(VERILATOR) $(VFLAGS) $(VWARN) rtl/debouncer.v tb/tb_debouncer.sv \
+	$(VERILATOR) $(VFLAGS) $(VWARN) rtl/debouncer.sv tb/tb_debouncer.sv \
 		--top tb_debouncer -Mdir $(BUILD_DIR)/obj_debouncer
 	./$(BUILD_DIR)/obj_debouncer/Vtb_debouncer
 
@@ -42,6 +46,12 @@ pwm_gen:
 	$(VERILATOR) $(VFLAGS) $(VWARN) rtl/pwm_gen.sv tb/tb_pwm_gen.sv \
 		--top tb_pwm_gen -Mdir $(BUILD_DIR)/obj_pwm_gen
 	./$(BUILD_DIR)/obj_pwm_gen/Vtb_pwm_gen
+
+top:
+	@mkdir -p $(BUILD_DIR)
+	$(VERILATOR) $(VFLAGS) $(VWARN) $(TOP_RTL) tb/tb_motor_ctrl_top_smoke.sv \
+		--top tb_motor_ctrl_top_smoke -Mdir $(BUILD_DIR)/obj_top
+	./$(BUILD_DIR)/obj_top/Vtb_motor_ctrl_top_smoke
 
 cov:
 	$(MAKE) COV=1 pos_dir    && mv coverage.dat $(BUILD_DIR)/cov_pos_dir.dat
