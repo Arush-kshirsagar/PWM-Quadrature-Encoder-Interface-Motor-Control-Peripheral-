@@ -1,0 +1,148 @@
+Coverage Summary:
+  line      :  95.8% ( 228/ 238)
+  toggle    :  64.9% (1301/2004)
+  branch    :  93.8% ( 137/ 146)
+  expr      :  87.5% (  98/ 112)
+  fsm_state :   0.0% (   0/   0)
+  fsm_arc   :   0.0% (   0/   0)
+  user      : 100.0% (  14/  14)
+Note: hierarchy report contains collapsed hierarchy paths; it is not precise per-instance coverage.
+Hierarchy Coverage Summary:
+  tb_debouncer
+    line      :  98.3% ( 57/ 58)
+    toggle    :  39.3% (143/364)
+    branch    :  97.6% ( 40/ 41)
+    expr      :  84.6% ( 22/ 26)
+    user      : 100.0% (  7/  7)
+  tb_debouncer.c_a_fall
+    user      : 100.0% (1/1)
+  tb_debouncer.c_a_rise
+    user      : 100.0% (1/1)
+  tb_debouncer.c_b_fall
+    user      : 100.0% (1/1)
+  tb_debouncer.c_b_rise
+    user      : 100.0% (1/1)
+  tb_debouncer.c_both_tog
+    user      : 100.0% (1/1)
+  tb_debouncer.c_bypass
+    user      : 100.0% (1/1)
+  tb_debouncer.c_dw_one
+    user      : 100.0% (1/1)
+  tb_debouncer.dut
+    line      : 100.0% (  9/  9)
+    toggle    :  35.4% ( 68/192)
+    branch    : 100.0% (  7/  7)
+    expr      : 100.0% (  4/  4)
+  tb_pos_dir_decoder
+    line      :  98.5% ( 65/ 66)
+    toggle    :  99.6% (249/250)
+    branch    :  97.3% ( 36/ 37)
+    expr      :  55.0% ( 11/ 20)
+    user      : 100.0% (  7/  7)
+  tb_pos_dir_decoder.c_ccw_step
+    user      : 100.0% (1/1)
+  tb_pos_dir_decoder.c_cw_step
+    user      : 100.0% (1/1)
+  tb_pos_dir_decoder.c_err_fall
+    user      : 100.0% (1/1)
+  tb_pos_dir_decoder.c_err_rise
+    user      : 100.0% (1/1)
+  tb_pos_dir_decoder.c_pos_clear
+    user      : 100.0% (1/1)
+  tb_pos_dir_decoder.c_wrap_neg
+    user      : 100.0% (1/1)
+  tb_pos_dir_decoder.c_wrap_pos
+    user      : 100.0% (1/1)
+  tb_pos_dir_decoder.dut
+    line      : 100.0% (10/10)
+    toggle    : 100.0% (56/56)
+    branch    : 100.0% ( 9/ 9)
+    expr      : 100.0% ( 2/ 2)
+  tb_pos_dir_decoder.dut_wrap
+    line      : 100.0% (10/10)
+    toggle    : 100.0% (32/32)
+    branch    : 100.0% ( 9/ 9)
+    expr      : 100.0% ( 2/ 2)
+  tb_pwm_gen
+    line      :  90.0% ( 45/ 50)
+    toggle    :  40.9% (301/736)
+    branch    :  85.3% ( 29/ 34)
+    expr      :  97.7% ( 43/ 44)
+  tb_pwm_gen.dut
+    line      : 100.0% ( 13/ 13)
+    toggle    :  39.6% (203/512)
+    branch    : 100.0% ( 12/ 12)
+    expr      : 100.0% ( 25/ 25)
+  tb_pwm_gen.g_sva[*]
+    line      : 100.0% ( 5/ 5)
+    toggle    :  45.7% (21/46)
+    branch    : 100.0% ( 2/ 2)
+    expr      : 100.0% ( 4/ 4)
+  tb_pwm_gen.g_sva[*].chk
+    line      : 100.0% ( 5/ 5)
+    toggle    :  45.7% (21/46)
+    branch    : 100.0% ( 2/ 2)
+    expr      : 100.0% ( 4/ 4)
+  tb_reg_bank
+    line      :  95.3% ( 61/ 64)
+    toggle    :  93.0% (608/654)
+    branch    :  94.1% ( 32/ 34)
+    expr      : 100.0% ( 22/ 22)
+  tb_reg_bank.dut
+    line      : 100.0% ( 30/ 30)
+    toggle    :  93.1% (309/332)
+    branch    : 100.0% ( 28/ 28)
+    expr      : 100.0% ( 20/ 20)
+Design Unit Coverage Summary:
+  debouncer
+    line      : 100.0% (  9/  9)
+    toggle    :  35.4% ( 68/192)
+    branch    : 100.0% (  7/  7)
+    expr      : 100.0% (  4/  4)
+  pos_dir_decoder
+    line      : 100.0% (10/10)
+    toggle    : 100.0% (56/56)
+    branch    : 100.0% ( 9/ 9)
+    expr      : 100.0% ( 2/ 2)
+  pos_dir_decoder__W4
+    line      : 100.0% (10/10)
+    toggle    : 100.0% (32/32)
+    branch    : 100.0% ( 9/ 9)
+    expr      : 100.0% ( 2/ 2)
+  pwm_gen
+    line      : 100.0% ( 13/ 13)
+    toggle    :  39.6% (203/512)
+    branch    : 100.0% ( 12/ 12)
+    expr      : 100.0% ( 25/ 25)
+  pwm_sva
+    line      : 100.0% ( 5/ 5)
+    toggle    :  45.7% (21/46)
+    branch    : 100.0% ( 2/ 2)
+    expr      : 100.0% ( 4/ 4)
+  reg_bank
+    line      : 100.0% ( 30/ 30)
+    toggle    :  93.1% (309/332)
+    branch    : 100.0% ( 28/ 28)
+    expr      : 100.0% ( 20/ 20)
+  tb_debouncer
+    line      :  98.0% ( 48/ 49)
+    toggle    :  43.6% ( 75/172)
+    branch    :  97.1% ( 33/ 34)
+    expr      :  81.8% ( 18/ 22)
+    user      : 100.0% (  7/  7)
+  tb_pos_dir_decoder
+    line      :  97.8% ( 45/ 46)
+    toggle    :  99.4% (161/162)
+    branch    :  94.7% ( 18/ 19)
+    expr      :  43.8% (  7/ 16)
+    user      : 100.0% (  7/  7)
+  tb_pwm_gen
+    line      :  84.4% ( 27/ 32)
+    toggle    :  43.3% ( 77/178)
+    branch    :  75.0% ( 15/ 20)
+    expr      :  93.3% ( 14/ 15)
+  tb_reg_bank
+    line      :  91.2% ( 31/ 34)
+    toggle    :  92.9% (299/322)
+    branch    :  66.7% (  4/  6)
+    expr      : 100.0% (  2/  2)

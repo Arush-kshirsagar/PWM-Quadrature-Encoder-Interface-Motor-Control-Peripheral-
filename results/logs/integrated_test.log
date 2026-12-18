@@ -1,0 +1,15 @@
+verilator --binary --timing --assert --trace -j 0 -Wno-TIMESCALEMOD -Wno-DECLFILENAME -Wno-WIDTHEXPAND rtl/reg_bank.sv rtl/pwm_gen.sv rtl/debouncer.sv rtl/pos_dir_decoder.sv rtl/motor_ctrl_top.sv tb/tb_motor_ctrl_top.sv \
+	--top tb_motor_ctrl_top -Mdir build/obj_top_full
+make[1]: Entering directory '/home/reddy_93/Projects/PWM_QEI_GitHub/build/obj_top_full'
+make[1]: Nothing to be done for 'default'.
+make[1]: Leaving directory '/home/reddy_93/Projects/PWM_QEI_GitHub/build/obj_top_full'
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-650-g33beccb5b (mod)
+- Verilator: Built from 0.000 MB sources in 0 modules, into 0.000 MB in 0 C++ files needing 0.000 MB
+- Verilator: Walltime 0.018 s (elab=0.000, cvt=0.000, bld=0.017); cpu 0.001 s on 18 threads; allocated 9.820 MB
+./build/obj_top_full/Vtb_motor_ctrl_top
+tb_motor_ctrl_top: 61 checks, 0 SVA failures, 0 total errors
+TEST PASSED
+- tb/tb_motor_ctrl_top.sv:621: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.055 devel
+- Verilator: $finish at 27us; walltime 0.008 s; speed 3.447 ms/s
+- Verilator: cpu 0.008 s on 1 threads; allocated 5 MB

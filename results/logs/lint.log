@@ -1,0 +1,20 @@
+verilator --lint-only -Wall -Wno-TIMESCALEMOD -Wno-DECLFILENAME -Wno-WIDTHEXPAND rtl/pos_dir_decoder.sv
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-650-g33beccb5b (mod)
+- Verilator: Built from 0.034 MB sources in 3 modules, into 0.028 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.011 s (elab=0.001, cvt=0.004, bld=0.000); cpu 0.011 s on 1 threads; allocated 21.008 MB
+verilator --lint-only -Wall -Wno-TIMESCALEMOD -Wno-DECLFILENAME -Wno-WIDTHEXPAND rtl/debouncer.sv
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-650-g33beccb5b (mod)
+- Verilator: Built from 0.034 MB sources in 3 modules, into 0.025 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.011 s (elab=0.001, cvt=0.005, bld=0.000); cpu 0.011 s on 1 threads; allocated 21.375 MB
+verilator --lint-only -Wall -Wno-TIMESCALEMOD -Wno-DECLFILENAME -Wno-WIDTHEXPAND rtl/reg_bank.sv
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-650-g33beccb5b (mod)
+- Verilator: Built from 0.036 MB sources in 3 modules, into 0.042 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.013 s (elab=0.001, cvt=0.006, bld=0.000); cpu 0.012 s on 1 threads; allocated 21.512 MB
+verilator --lint-only -Wall -Wno-TIMESCALEMOD -Wno-DECLFILENAME -Wno-WIDTHEXPAND rtl/pwm_gen.sv
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-650-g33beccb5b (mod)
+- Verilator: Built from 0.035 MB sources in 3 modules, into 0.033 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.013 s (elab=0.002, cvt=0.006, bld=0.000); cpu 0.013 s on 1 threads; allocated 21.477 MB
+verilator --lint-only -Wall -Wno-TIMESCALEMOD -Wno-DECLFILENAME -Wno-WIDTHEXPAND rtl/reg_bank.sv rtl/pwm_gen.sv rtl/debouncer.sv rtl/pos_dir_decoder.sv rtl/motor_ctrl_top.sv --top motor_ctrl_top
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-650-g33beccb5b (mod)
+- Verilator: Built from 0.128 MB sources in 7 modules, into 0.072 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.023 s (elab=0.004, cvt=0.011, bld=0.000); cpu 0.023 s on 1 threads; allocated 22.176 MB

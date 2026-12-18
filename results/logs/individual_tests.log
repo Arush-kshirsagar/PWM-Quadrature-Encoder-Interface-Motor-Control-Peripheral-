@@ -1,0 +1,59 @@
+verilator --binary --timing --assert --trace -j 0 -Wno-TIMESCALEMOD -Wno-DECLFILENAME -Wno-WIDTHEXPAND rtl/pos_dir_decoder.sv tb/tb_pos_dir_decoder.sv \
+	--top tb_pos_dir_decoder -Mdir build/obj_pos_dir
+make[1]: Entering directory '/home/reddy_93/Projects/PWM_QEI_GitHub/build/obj_pos_dir'
+make[1]: Nothing to be done for 'default'.
+make[1]: Leaving directory '/home/reddy_93/Projects/PWM_QEI_GitHub/build/obj_pos_dir'
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-650-g33beccb5b (mod)
+- Verilator: Built from 0.000 MB sources in 0 modules, into 0.000 MB in 0 C++ files needing 0.000 MB
+- Verilator: Walltime 0.012 s (elab=0.000, cvt=0.000, bld=0.011); cpu 0.001 s on 18 threads; allocated 9.820 MB
+./build/obj_pos_dir/Vtb_pos_dir_decoder
+tb_pos_dir_decoder: 2101 scoreboard checks, 0 SVA failures, 0 total errors
+TEST PASSED
+- tb/tb_pos_dir_decoder.sv:427: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.055 devel
+- Verilator: $finish at 21us; walltime 0.005 s; speed 4.332 ms/s
+- Verilator: cpu 0.005 s on 1 threads; allocated 4 MB
+verilator --binary --timing --assert --trace -j 0 -Wno-TIMESCALEMOD -Wno-DECLFILENAME -Wno-WIDTHEXPAND rtl/debouncer.sv tb/tb_debouncer.sv \
+	--top tb_debouncer -Mdir build/obj_debouncer
+make[1]: Entering directory '/home/reddy_93/Projects/PWM_QEI_GitHub/build/obj_debouncer'
+make[1]: Nothing to be done for 'default'.
+make[1]: Leaving directory '/home/reddy_93/Projects/PWM_QEI_GitHub/build/obj_debouncer'
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-650-g33beccb5b (mod)
+- Verilator: Built from 0.000 MB sources in 0 modules, into 0.000 MB in 0 C++ files needing 0.000 MB
+- Verilator: Walltime 0.012 s (elab=0.000, cvt=0.000, bld=0.011); cpu 0.001 s on 18 threads; allocated 9.828 MB
+./build/obj_debouncer/Vtb_debouncer
+tb_debouncer: 3154 scoreboard checks, 0 SVA failures, 0 total errors
+TEST PASSED
+- tb/tb_debouncer.sv:347: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.055 devel
+- Verilator: $finish at 32us; walltime 0.006 s; speed 5.123 ms/s
+- Verilator: cpu 0.006 s on 1 threads; allocated 4 MB
+verilator --binary --timing --assert --trace -j 0 -Wno-TIMESCALEMOD -Wno-DECLFILENAME -Wno-WIDTHEXPAND rtl/reg_bank.sv tb/tb_reg_bank.sv \
+	--top tb_reg_bank -Mdir build/obj_reg_bank
+make[1]: Entering directory '/home/reddy_93/Projects/PWM_QEI_GitHub/build/obj_reg_bank'
+make[1]: Nothing to be done for 'default'.
+make[1]: Leaving directory '/home/reddy_93/Projects/PWM_QEI_GitHub/build/obj_reg_bank'
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-650-g33beccb5b (mod)
+- Verilator: Built from 0.000 MB sources in 0 modules, into 0.000 MB in 0 C++ files needing 0.000 MB
+- Verilator: Walltime 0.012 s (elab=0.000, cvt=0.000, bld=0.011); cpu 0.001 s on 18 threads; allocated 9.828 MB
+./build/obj_reg_bank/Vtb_reg_bank
+232 checks, 0 failures
+TEST PASSED
+- tb/tb_reg_bank.sv:336: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.055 devel
+- Verilator: $finish at 13us; walltime 0.003 s; speed 5.093 ms/s
+- Verilator: cpu 0.003 s on 1 threads; allocated 4 MB
+verilator --binary --timing --assert --trace -j 0 -Wno-TIMESCALEMOD -Wno-DECLFILENAME -Wno-WIDTHEXPAND rtl/pwm_gen.sv tb/tb_pwm_gen.sv \
+	--top tb_pwm_gen -Mdir build/obj_pwm_gen
+make[1]: Entering directory '/home/reddy_93/Projects/PWM_QEI_GitHub/build/obj_pwm_gen'
+make[1]: Nothing to be done for 'default'.
+make[1]: Leaving directory '/home/reddy_93/Projects/PWM_QEI_GitHub/build/obj_pwm_gen'
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-650-g33beccb5b (mod)
+- Verilator: Built from 0.000 MB sources in 0 modules, into 0.000 MB in 0 C++ files needing 0.000 MB
+- Verilator: Walltime 0.013 s (elab=0.000, cvt=0.000, bld=0.012); cpu 0.001 s on 18 threads; allocated 9.820 MB
+./build/obj_pwm_gen/Vtb_pwm_gen
+TEST PASSED
+- tb/tb_pwm_gen.sv:159: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.055 devel
+- Verilator: $finish at 321us; walltime 0.041 s; speed 7.852 ms/s
+- Verilator: cpu 0.041 s on 1 threads; allocated 4 MB

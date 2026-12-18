@@ -1,0 +1,29 @@
+[*]
+[*] GTKWave Analyzer v4.0.0-prealpha (e40ba79) (w)1999-2022 BSI
+[*] Fri Dec 18 17:57:39 2026
+[*]
+[dumpfile] "/home/reddy_93/Projects/PWM_QEI_GitHub/results/waveforms/tb_motor_ctrl_top.vcd"
+[dumpfile_mtime] "Fri Dec 18 17:53:49 2026"
+[dumpfile_size] 226364
+[savefile] "/home/reddy_93/Projects/PWM_QEI_GitHub/results/waveforms/wave.gtkw"
+[timestart] 0
+[size] 1208 733
+[pos] -1 -1
+*0.000000 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+[sst_width] 297
+[signals_width] 218
+[sst_expanded] 1
+[sst_vpaned_height] 196
+@28
+tb_motor_ctrl_top.pclk
+@22
+tb_motor_ctrl_top.cfg_deadtime[15:0]
+tb_motor_ctrl_top.cfg_duty[2][15:0]
+tb_motor_ctrl_top.ADDR_PWM_DEADTIME[5:0]
+tb_motor_ctrl_top.ADDR_PWM_PERIOD[5:0]
+tb_motor_ctrl_top.ADDR_PWM_DUTY1[5:0]
+tb_motor_ctrl_top.ADDR_QEI_DEBOUNCE[5:0]
+@23
+tb_motor_ctrl_top.ADDR_UNMAPPED[5:0]
+[pattern_trace] 1
+[pattern_trace] 0
