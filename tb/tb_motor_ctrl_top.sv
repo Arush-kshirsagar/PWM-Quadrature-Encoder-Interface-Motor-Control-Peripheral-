@@ -135,6 +135,10 @@ module tb_motor_ctrl_top;
         return (a < b) ? a : b;
     endfunction
 
+    function automatic int eff_dt(input logic [15:0] dt);
+    return (dt == 16'd0) ? 1 : int'(dt);
+    endfunction
+
     always_ff @(posedge pclk) begin
         cfg_pwm_en_q <= cfg_pwm_en;
         h_q          <= pwm_h;
@@ -165,12 +169,18 @@ module tb_motor_ctrl_top;
             for (int i = 0; i < N_CH; i++) begin
                 if (pwm_h[i] || pwm_l[i]) begin
                     gap[i]        <= 0;
-                    min_dt_gap[i] <= int'(tb_dt_s);
+                    min_dt_gap[i] <= eff_dt(tb_dt_s);
                 end else begin
                     if (gap[i] == 0)
-                        min_dt_gap[i] <= min_int(int'(tb_dt_s), int'(tb_dt_s_q));
+                        min_dt_gap[i] <= min_int(
+                                            eff_dt(tb_dt_s),
+                                            eff_dt(tb_dt_s_q)
+                                                );
                     else
-                        min_dt_gap[i] <= min_int(min_dt_gap[i], int'(tb_dt_s));
+                        min_dt_gap[i] <= min_int(
+                                            min_dt_gap[i],
+                                            eff_dt(tb_dt_s)
+                                                );
                     gap[i] <= gap[i] + 1;
                 end
             end

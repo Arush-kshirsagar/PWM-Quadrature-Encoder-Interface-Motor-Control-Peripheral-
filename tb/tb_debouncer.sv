@@ -155,6 +155,25 @@ module tb_debouncer;
     c_bypass:   cover property (@(posedge clk) disable iff (!rst_n || !rst_n_q) (debounce_width == 16'd0) && (enc_a_clean != a_clean_q));
     c_dw_one:   cover property (@(posedge clk) disable iff (!rst_n || !rst_n_q) (debounce_width == 16'd1) && (enc_a_clean != a_clean_q));
 
+
+    // Additional Member 4 coverage
+
+    // Channel B bypass operation
+    c_b_bypass: cover property (
+        @(posedge clk)
+        disable iff (!rst_n || !rst_n_q)
+        (debounce_width == 16'd0) &&
+        (enc_b_clean != b_clean_q)
+    );
+
+    // Channel B with minimum debounce width
+    c_b_dw_one: cover property (
+        @(posedge clk)
+        disable iff (!rst_n || !rst_n_q)
+        (debounce_width == 16'd1) &&
+        (enc_b_clean != b_clean_q)
+    );
+
     // ---------------- Stimulus Helper Tasks ----------------
     task automatic tick(input int n = 1);
         repeat (n) @(posedge clk);

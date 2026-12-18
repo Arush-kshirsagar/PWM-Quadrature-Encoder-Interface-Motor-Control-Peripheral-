@@ -28,16 +28,22 @@ module pwm_sva #(parameter int W = 16) (
         else fail("shoot-through");
 
     a_dt_h: assert property (@(posedge clk) disable iff (!rst_n)
-        (h && !h_q) |-> gap >= int'(deadtime))
-        else fail("dead time short before H");
+    (h && !h_q) |->
+    gap >= ((deadtime == '0) ? 1 : int'(deadtime))
+)
+else fail("dead time short before H");
 
-    a_dt_l: assert property (@(posedge clk) disable iff (!rst_n)
-        (l && !l_q) |-> gap >= int'(deadtime))
-        else fail("dead time short before L");
+a_dt_l: assert property (@(posedge clk) disable iff (!rst_n)
+    (l && !l_q) |->
+    gap >= ((deadtime == '0) ? 1 : int'(deadtime))
+)
+else fail("dead time short before L");
 
-    a_disabled: assert property (@(posedge clk) disable iff (!rst_n)
-        !en |=> (!h && !l))
-        else fail("active while disabled");
+    a_disabled: assert property (@(posedge clk)
+    disable iff (!rst_n)
+    !en |=> (!h && !l)
+)
+else fail("PWM outputs not LOW while disabled");
 endmodule
 module tb_pwm_gen;
     localparam int N_CH = 3;

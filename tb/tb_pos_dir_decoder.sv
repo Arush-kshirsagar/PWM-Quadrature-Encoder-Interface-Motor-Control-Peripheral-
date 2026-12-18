@@ -59,6 +59,28 @@ module tb_pos_dir_decoder;
     logic                     m_cw_dir;
     logic                     m_step_err;
 
+
+    // Independent quadrature phase reference model
+
+    function automatic int qei_phase(input logic [1:0] ab);
+        case (ab)
+            2'b00: qei_phase = 0;
+            2'b01: qei_phase = 1;
+            2'b11: qei_phase = 2;
+            2'b10: qei_phase = 3;
+            default: qei_phase = 0;
+        endcase
+    endfunction
+
+    function automatic int qei_delta(
+        input logic [1:0] old_ab,
+        input logic [1:0] new_ab
+    );
+        qei_delta =
+            (qei_phase(new_ab) - qei_phase(old_ab) + 4) % 4;
+    endfunction
+
+
     always_ff @(posedge clk) begin
         if (!rst_n) begin
             m_pins      <= 2'b00;
@@ -77,20 +99,34 @@ module tb_pos_dir_decoder;
                 m_count   <= '0;
                 m_w_count <= '0;
             end else if (enable) begin
-                unique case ({m_prev_pins, m_pins})
-                    4'b0001, 4'b0111, 4'b1110, 4'b1000: begin
-                        m_count   <= m_count   + 16'sd1;
-                        m_w_count <= m_w_count + 4'sd1;
-                        m_cw_dir  <= 1'b1;
-                    end
-                    4'b0010, 4'b1011, 4'b1101, 4'b0100: begin
-                        m_count   <= m_count   - 16'sd1;
-                        m_w_count <= m_w_count - 4'sd1;
-                        m_cw_dir  <= 1'b0;
-                    end
-                    4'b0000, 4'b0101, 4'b1010, 4'b1111: ;
-                    default: m_step_err <= 1'b1;
-                endcase
+                
+unique case (qei_delta(m_prev_pins, m_pins))
+
+    1: begin
+        // Clockwise movement
+        m_count   <= m_count   + 16'sd1;
+        m_w_count <= m_w_count + 4'sd1;
+        m_cw_dir  <= 1'b1;
+    end
+
+    3: begin
+        // Counterclockwise movement
+        m_count   <= m_count   - 16'sd1;
+        m_w_count <= m_w_count - 4'sd1;
+        m_cw_dir  <= 1'b0;
+    end
+
+    0: begin
+        // No movement
+    end
+
+    default: begin
+        // Two-bit transition: illegal
+        m_step_err <= 1'b1;
+    end
+
+endcase
+
             end
         end
     end
@@ -157,6 +193,31 @@ module tb_pos_dir_decoder;
     a_err_only_when_enabled: assert property (@(posedge clk) disable iff (!rst_n || !rst_n_q)
         step_err |-> (enable_q && !reset_pos_q))
         else sva_fail("step_err raised while disabled or during reset_pos");
+
+    a_illegal_transition_error: assert property (
+    @(posedge clk) disable iff (!rst_n || !rst_n_q)
+
+    (enable &&
+     !reset_pos &&
+     (m_prev_pins[1] != m_pins[1]) &&
+     (m_prev_pins[0] != m_pins[0]))
+    |=> step_err
+)
+else sva_fail("Illegal transition did not generate error");    
+
+    a_illegal_transition_holds_state: assert property (
+    @(posedge clk) disable iff (!rst_n || !rst_n_q)
+
+    (enable &&
+     !reset_pos &&
+     (m_prev_pins[1] != m_pins[1]) &&
+     (m_prev_pins[0] != m_pins[0]))
+    |=> (count == $past(count) &&
+         cw_dir == $past(cw_dir) &&
+         w_count == $past(w_count) &&
+         w_cw_dir == $past(w_cw_dir))
+)
+else sva_fail("Illegal transition changed position or direction");
 
     // Functional cover points (collected with verilator --coverage)
     c_cw_step:   cover property (@(posedge clk) disable iff (!rst_n || !rst_n_q) !reset_pos_q && (count == count_q + 16'sd1));

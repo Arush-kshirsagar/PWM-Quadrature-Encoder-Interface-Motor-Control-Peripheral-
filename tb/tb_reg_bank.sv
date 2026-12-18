@@ -20,6 +20,210 @@ module tb_reg_bank;
         .QEI_DEBOUNCE(debounce), .PWM_DUTY(duty));
 
     always #5 clk = ~clk;
+
+    // =========================================================
+    // MEMBER 4: APB ASSERTIONS
+    // =========================================================
+
+    logic setup_q;
+    logic [5:0] setup_addr_q;
+    logic setup_write_q;
+    logic [15:0] setup_wdata_q;
+
+    // Remember the previous APB SETUP phase
+    always_ff @(posedge clk) begin
+        if (!rst_n) begin
+            setup_q       <= 1'b0;
+            setup_addr_q  <= '0;
+            setup_write_q <= 1'b0;
+            setup_wdata_q <= '0;
+        end
+        else begin
+            setup_q       <= psel && !penable;
+            setup_addr_q  <= paddr;
+            setup_write_q <= pwrite;
+            setup_wdata_q <= pwdata;
+        end
+    end
+
+    // PREADY must always be HIGH for this zero-wait slave
+    a_pready_high: assert property (
+        @(posedge clk) disable iff (!rst_n)
+        pready
+    );
+
+    // Every ACCESS phase must follow a matching SETUP phase
+    a_access_after_setup: assert property (
+        @(posedge clk) disable iff (!rst_n)
+        (psel && penable) |->
+        (setup_q &&
+         paddr == setup_addr_q &&
+         pwrite == setup_write_q &&
+         (!pwrite || pwdata == setup_wdata_q))
+    );
+
+    // Position-clear must be a one-clock pulse
+    a_pos_clear_one_cycle: assert property (
+        @(posedge clk) disable iff (!rst_n)
+        pos_clear |=> !pos_clear
+    );
+
+    // SETUP phase alone must not generate position-clear
+    a_no_clear_in_setup: assert property (
+        @(posedge clk) disable iff (!rst_n)
+        (psel && !penable && pwrite && paddr == 6'h00)
+        |-> !pos_clear
+    );
+
+    // =========================================================
+    // MEMBER 4: STICKY ERROR FLAG ASSERTIONS
+    // =========================================================
+
+    // Hardware error must set the sticky flag
+    a_hw_error_sets_flag: assert property (
+        @(posedge clk) disable iff (!rst_n)
+        qei_error |=> dut.error_flag
+    );
+
+    // Software W1C must clear the flag when hardware is not
+    // simultaneously reporting a new error
+    a_w1c_clears_flag: assert property (
+        @(posedge clk) disable iff (!rst_n)
+        (psel && penable && pwrite &&
+         paddr == 6'h20 && pwdata[1] && !qei_error)
+        |=> !dut.error_flag
+    );
+
+    // Hardware error must win over simultaneous software clear
+    a_hw_set_priority: assert property (
+        @(posedge clk) disable iff (!rst_n)
+        (psel && penable && pwrite &&
+         paddr == 6'h20 && pwdata[1] && qei_error)
+        |=> dut.error_flag
+    );
+
+    // =========================================================
+    // MEMBER 4: REGISTER BANK FUNCTIONAL COVERAGE
+    // =========================================================
+
+    // Register writes
+    c_wr_ctrl: cover property (
+        @(posedge clk) disable iff (!rst_n)
+        psel && penable && pwrite && paddr == 6'h00
+    );
+
+    c_wr_period: cover property (
+        @(posedge clk) disable iff (!rst_n)
+        psel && penable && pwrite && paddr == 6'h04
+    );
+
+    c_wr_deadtime: cover property (
+        @(posedge clk) disable iff (!rst_n)
+        psel && penable && pwrite && paddr == 6'h08
+    );
+
+    c_wr_duty0: cover property (
+        @(posedge clk) disable iff (!rst_n)
+        psel && penable && pwrite && paddr == 6'h0C
+    );
+
+    c_wr_duty1: cover property (
+        @(posedge clk) disable iff (!rst_n)
+        psel && penable && pwrite && paddr == 6'h10
+    );
+
+    c_wr_duty2: cover property (
+        @(posedge clk) disable iff (!rst_n)
+        psel && penable && pwrite && paddr == 6'h14
+    );
+
+    c_wr_debounce: cover property (
+        @(posedge clk) disable iff (!rst_n)
+        psel && penable && pwrite && paddr == 6'h18
+    );
+
+    // Register reads: APB SETUP phase
+    c_rd_position: cover property (
+        @(posedge clk) disable iff (!rst_n)
+        psel && !penable && !pwrite && paddr == 6'h1C
+    );
+
+    c_rd_status: cover property (
+        @(posedge clk) disable iff (!rst_n)
+        psel && !penable && !pwrite && paddr == 6'h20
+    );
+
+    // Additional read coverage for all mapped registers
+
+    c_rd_ctrl: cover property (
+        @(posedge clk) disable iff (!rst_n)
+        psel && !penable && !pwrite && paddr == 6'h00
+    );
+
+    c_rd_period: cover property (
+        @(posedge clk) disable iff (!rst_n)
+        psel && !penable && !pwrite && paddr == 6'h04
+    );
+
+    c_rd_deadtime: cover property (
+        @(posedge clk) disable iff (!rst_n)
+        psel && !penable && !pwrite && paddr == 6'h08
+    );
+
+    c_rd_duty0: cover property (
+        @(posedge clk) disable iff (!rst_n)
+        psel && !penable && !pwrite && paddr == 6'h0C
+    );
+
+    c_rd_duty1: cover property (
+        @(posedge clk) disable iff (!rst_n)
+        psel && !penable && !pwrite && paddr == 6'h10
+    );
+
+    c_rd_duty2: cover property (
+        @(posedge clk) disable iff (!rst_n)
+        psel && !penable && !pwrite && paddr == 6'h14
+    );
+
+    c_rd_debounce: cover property (
+        @(posedge clk) disable iff (!rst_n)
+        psel && !penable && !pwrite && paddr == 6'h18
+    );
+
+    // Special operations
+    c_position_clear: cover property (
+        @(posedge clk) disable iff (!rst_n)
+        pos_clear
+    );
+
+    c_hardware_error: cover property (
+        @(posedge clk) disable iff (!rst_n)
+        qei_error
+    );
+
+    c_w1c_clear: cover property (
+        @(posedge clk) disable iff (!rst_n)
+        psel && penable && pwrite &&
+        paddr == 6'h20 && pwdata[1] && !qei_error
+    );
+
+    c_error_clear_collision: cover property (
+        @(posedge clk) disable iff (!rst_n)
+        psel && penable && pwrite &&
+        paddr == 6'h20 && pwdata[1] && qei_error
+    );
+
+    c_unmapped_write: cover property (
+        @(posedge clk) disable iff (!rst_n)
+        psel && penable && pwrite && paddr == 6'h24
+    );
+
+    c_unmapped_read: cover property (
+        @(posedge clk) disable iff (!rst_n)
+        psel && !penable && !pwrite && paddr == 6'h24
+    );
+
+
     always @(posedge clk) if (pos_clear) clr_cycles++;
 
     task automatic check(input string name, input logic [15:0] got, exp);

@@ -176,6 +176,6 @@ module motor_ctrl_top #(
 
     // pwdata[31:16] are reserved (write-ignored)
     logic unused_ok;
-    assign unused_ok = &{1'b0, pwdata[31:W]};
+    assign unused_ok = (pwdata[31:W] == '0);
 
 endmodule
