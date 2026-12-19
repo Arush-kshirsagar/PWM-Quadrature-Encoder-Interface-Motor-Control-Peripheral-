@@ -1,0 +1,23 @@
+# =============================================================================
+# Generic synthesis (no PDK / no .lib needed)
+# Maps the design to Yosys's built-in generic gates ($_AND_, $_DFF_ ...).
+# Use it to check that the RTL is synthesizable and to see a rough size.
+# Run from the repo root:   yosys -s syn/synth_generic.ys
+# =============================================================================
+
+# 1. Read the RTL. read_slang = full SystemVerilog frontend (built into recent
+#    OSS CAD Suite). The built-in read_verilog -sv can't parse reg_bank's
+#    unpacked-array port, so don't use it here.
+read_slang --top motor_ctrl_top \
+    rtl/reg_bank.sv rtl/pwm_gen.sv rtl/debouncer.sv \
+    rtl/pos_dir_decoder.sv rtl/motor_ctrl_top.sv
+
+# 2. Synthesize: elaborate -> optimize -> map to generic gates
+synth -top motor_ctrl_top -flatten
+
+# 3. Sanity checks: fail on undriven nets, multiple drivers, comb. loops
+check -assert
+
+# 4. Reports + netlist
+tee -o syn/out/generic_stat.txt stat
+write_verilog -noattr syn/out/motor_ctrl_top_generic.v

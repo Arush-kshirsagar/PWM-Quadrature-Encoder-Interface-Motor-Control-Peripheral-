@@ -1,5 +1,6 @@
 VERILATOR ?= verilator
 VCOV      ?= verilator_coverage
+YOSYS     ?= yosys
 VFLAGS    := --binary --timing --assert --trace -j 0
 VWARN     := -Wno-TIMESCALEMOD -Wno-DECLFILENAME -Wno-WIDTHEXPAND
 
@@ -12,7 +13,7 @@ BUILD_DIR := build
 TOP_RTL := rtl/reg_bank.sv rtl/pwm_gen.sv rtl/debouncer.sv \
            rtl/pos_dir_decoder.sv rtl/motor_ctrl_top.sv
 
-.PHONY: all lint pos_dir debouncer reg_bank pwm_gen top cov clean
+.PHONY: all lint pos_dir debouncer reg_bank pwm_gen top cov synth synth_asic clean
 
 all: pos_dir debouncer reg_bank pwm_gen top
 
@@ -63,6 +64,14 @@ cov:
 		$(BUILD_DIR)/cov_reg_bank.dat $(BUILD_DIR)/cov_pwm_gen.dat
 	$(VCOV) --annotate $(BUILD_DIR)/cov_annotated --annotate-min 1 $(BUILD_DIR)/cov_merged.dat
 	@echo "Annotated coverage reports written to $(BUILD_DIR)/cov_annotated/"
+
+synth:
+	@mkdir -p syn/out
+	$(YOSYS) -s syn/synth_generic.ys -l syn/out/synth_generic.log
+
+synth_asic:
+	@mkdir -p syn/out
+	$(YOSYS) -s syn/synth_asic.ys -l syn/out/synth_asic.log
 
 clean:
 	rm -rf $(BUILD_DIR) *.vcd coverage.dat

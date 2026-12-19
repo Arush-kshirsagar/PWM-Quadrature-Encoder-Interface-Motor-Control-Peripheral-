@@ -1,0 +1,39 @@
+# =============================================================================
+# ASIC synthesis: maps the design onto real standard cells from a Liberty
+# (.lib) file. Written for SKY130 (sky130_fd_sc_hd). For another PDK, change
+# the .lib path in all 4 places and the tie cell on the hilomap line.
+#
+# 1. Replace syn/lib below with the folder holding the .lib. A ready-made copy:
+#    https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts/
+#      blob/master/flow/platforms/sky130hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+#    (the google skywater-pdk-libs repo only has split .lib.json pieces)
+# 2. Run from the repo root:   yosys -s syn/synth_asic.ys
+# =============================================================================
+
+# 1. Read RTL (full SystemVerilog frontend)
+read_slang --top motor_ctrl_top \
+    rtl/reg_bank.sv rtl/pwm_gen.sv rtl/debouncer.sv \
+    rtl/pos_dir_decoder.sv rtl/motor_ctrl_top.sv
+
+# 2. Tell Yosys which cells exist (loaded as black boxes, not synthesized)
+read_liberty -lib syn/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+
+# 3. Generic synthesis (same as synth_generic.ys)
+synth -top motor_ctrl_top -flatten
+
+# 4. Technology mapping
+# -dont_use: skip special-purpose cells (lpflow_* are power-gating/isolation
+# cells, probe_* are test probes) that shouldn't be used for normal logic
+dfflibmap -liberty syn/lib/sky130_fd_sc_hd__tt_025C_1v80.lib -dont_use *lpflow* -dont_use *probe*   # flops -> library DFFs
+abc       -liberty syn/lib/sky130_fd_sc_hd__tt_025C_1v80.lib -dont_use *lpflow* -dont_use *probe*   # logic -> library gates
+opt_clean -purge
+
+# 5. Clean-up for the back end (place & route)
+hilomap -singleton -hicell sky130_fd_sc_hd__conb_1 HI -locell sky130_fd_sc_hd__conb_1 LO
+setundef -zero
+splitnets -ports
+check -assert
+
+# 6. Reports + gate-level netlist
+tee -o syn/out/asic_stat.txt stat -liberty syn/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+write_verilog -noattr syn/out/motor_ctrl_top_netlist.v
